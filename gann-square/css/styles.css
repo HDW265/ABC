@@ -1294,6 +1294,198 @@ body.path-table-resizing {
   box-shadow: inset 0 0 0 1px rgba(31, 95, 138, 0.4);
 }
 
+.path-table tr.chain-hit td.price-hit[data-focus] {
+  background: rgba(184, 101, 47, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(184, 101, 47, 0.35);
+}
+
+.path-table tr.focus-lk td.price-hit[data-focus] {
+  box-shadow: inset 0 0 0 1.5px rgba(47, 143, 78, 0.55);
+}
+
+.path-table tr.focus-rj td.price-hit[data-rebound] {
+  box-shadow: inset 0 0 0 1.5px rgba(178, 58, 47, 0.5);
+}
+
+.path-table .rule-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.15rem;
+  margin-left: 0.25rem;
+  vertical-align: middle;
+}
+
+.path-table .rule-badge {
+  display: inline-block;
+  font-size: 0.62rem;
+  line-height: 1;
+  padding: 0.12rem 0.28rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  background: rgba(255, 252, 248, 0.9);
+}
+
+.path-table .rule-badge.badge-touch { color: #8a4b2a; border-color: #c4a484; }
+.path-table .rule-badge.badge-bottom-ok { color: #0f6b4c; border-color: #2f8f4e; background: rgba(47, 143, 78, 0.12); }
+.path-table .rule-badge.badge-high { color: #1f5f8a; border-color: #7aa0b8; }
+.path-table .rule-badge.badge-top-pending { color: #8a4b2a; border-color: #c45c4a; }
+.path-table .rule-badge.badge-top-ok { color: #b23a2f; border-color: #b23a2f; background: rgba(178, 58, 47, 0.1); }
+.path-table .rule-badge.badge-alert { color: #9a6b00; border-color: #d4a017; background: rgba(212, 160, 23, 0.15); }
+.path-table .rule-badge.badge-confirm { color: #0f6b4c; border-color: #2f8f4e; background: rgba(47, 143, 78, 0.16); font-weight: 700; }
+
+.corner-book-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.45rem;
+  align-items: center;
+}
+
+.corner-book-tabs .corner-tab.is-active {
+  border-color: #b8652f;
+  color: #8a4b2a;
+  font-weight: 600;
+}
+
+.corner-book-tabs .corner-tab.is-primary::after {
+  content: " ★主跟";
+  font-size: 0.72em;
+}
+
+.corner-rule-summary {
+  margin: 0 0 0.4rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  background: rgba(184, 101, 47, 0.08);
+  border: 1px solid rgba(184, 101, 47, 0.22);
+  font-size: 0.82rem;
+  color: var(--ink);
+}
+
+.corner-rule-summary.is-alert {
+  background: rgba(212, 160, 23, 0.14);
+  border-color: rgba(212, 160, 23, 0.45);
+}
+
+.corner-rule-summary.is-confirm {
+  background: rgba(47, 143, 78, 0.12);
+  border-color: rgba(47, 143, 78, 0.4);
+}
+
+.corner-rules-panel {
+  margin: 0.55rem 0 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 252, 248, 0.96);
+}
+
+.corner-rules-toggle {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  padding: 0.45rem 0.65rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.corner-rules-body {
+  padding: 0 0.65rem 0.65rem;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.corner-rules-body.is-collapsed {
+  display: none;
+}
+
+.corner-rules-block h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.82rem;
+}
+
+.corner-focus-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  margin-bottom: 0.35rem;
+}
+
+.corner-focus-row label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.corner-focus-row select {
+  font: inherit;
+  padding: 0.25rem 0.35rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+
+.corner-scale-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.inline-mini {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.inline-mini input {
+  width: 4.2rem;
+  padding: 0.2rem 0.35rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  font: inherit;
+}
+
+.path-overlay .path-node.rule-focus-lk {
+  stroke: #2f8f4e;
+  stroke-width: 3.2;
+}
+
+.path-overlay .path-node.rule-focus-rj {
+  stroke: #b23a2f;
+  stroke-width: 3.2;
+}
+
+.path-overlay .path-node.rule-chain {
+  stroke: #b8652f;
+  stroke-width: 2.8;
+  stroke-dasharray: 3 2;
+}
+
+.path-overlay .rule-focus-ring {
+  fill: none;
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.path-overlay .rule-focus-ring.lk {
+  stroke: rgba(47, 143, 78, 0.65);
+}
+
+.path-overlay .rule-focus-ring.rj {
+  stroke: rgba(178, 58, 47, 0.65);
+}
+
+.path-overlay .rule-focus-ring.chain {
+  stroke: rgba(184, 101, 47, 0.55);
+  stroke-dasharray: 4 3;
+}
+
 .path-result-actions {
   display: flex;
   flex-wrap: wrap;
