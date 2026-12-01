@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/styles.css?v=m20" />
+  <link rel="stylesheet" href="./css/styles.css?v=m23" />
 </head>
 <body>
   <div class="atmosphere" aria-hidden="true"></div>
@@ -169,7 +169,15 @@
           <input id="pathSegments" type="number" min="2" max="40" value="4" step="1" />
         </label>
         </div>
-        <p class="hint corner-only hidden" id="cornerPathHint">四角：起点只作 45° 折线原点，不跑 180°；第一版仅表 + 两色画线</p>
+        <p class="hint corner-only hidden" id="cornerPathHint">四角：起点只作 45° 折线原点，不跑 180°；规则层为手工标记（阶段 B）</p>
+        <div class="field corner-only hidden" id="cornerScaleFields">
+          <span>读盘尺度</span>
+          <div class="corner-scale-row">
+            <label class="inline-mini">放大 S <input id="cornerScaleS" type="number" min="0.001" step="any" value="1" /></label>
+            <label class="inline-mini">确认 N <input id="cornerConfirmN" type="number" min="2" max="5" step="1" value="3" /></label>
+          </div>
+          <p class="hint" id="cornerScaleHint">真价×S 进表；容差 ±1 格；N 默认 3（2～5）</p>
+        </div>
         <div class="field">
           <span>标注</span>
           <div class="checks compact-checks">
@@ -385,6 +393,12 @@
 
       <section class="path-result hidden" id="pathResult">
         <h2 id="pathResultTitle">单线路径</h2>
+        <div class="corner-book-tabs hidden" id="cornerBookTabs">
+          <button type="button" class="btn ghost compact corner-tab" data-book="down" id="cornerTabDown">空头表</button>
+          <button type="button" class="btn ghost compact corner-tab" data-book="up" id="cornerTabUp">多头表</button>
+          <button type="button" class="btn ghost compact" id="btnCornerSetPrimary" title="将当前页设为主跟">设当前为主跟</button>
+        </div>
+        <p class="corner-rule-summary hidden" id="cornerRuleSummary">四角 · 尚未跑图</p>
         <p class="path-result-summary" id="pathResultSummary">—</p>
         <div class="path-table-shell" id="pathTableShell">
           <div class="path-table-wrap" id="pathTableWrap">
@@ -409,6 +423,65 @@
             title="拖动调整高度 · 双击恢复默认"
             tabindex="0"
           ></div>
+        </div>
+        <div class="corner-rules-panel hidden" id="cornerRulesPanel">
+          <button type="button" class="corner-rules-toggle" id="btnCornerRulesToggle" aria-expanded="true">
+            <span id="cornerRulesToggleLabel">▼ 读写规则（v2）</span>
+          </button>
+          <div class="corner-rules-body" id="cornerRulesBody">
+            <p class="hint" id="cornerRulesMeta">主跟：— · S=1 · N=3</p>
+            <div class="corner-rules-block">
+              <h4>当前焦点</h4>
+              <div class="corner-focus-row">
+                <label>起点底/高 L<sub>k</sub>
+                  <select id="cornerFocusLk"></select>
+                </label>
+                <label>反弹高/回撤低 R<sub>j</sub>
+                  <select id="cornerFocusRj"></select>
+                </label>
+              </div>
+              <p class="hint" id="cornerAnchorHint">锚定位 L<sub>j+1</sub>：—</p>
+              <div class="path-result-actions">
+                <button type="button" class="btn ghost compact" id="btnCornerFillLk">从选中行填入左列</button>
+                <button type="button" class="btn ghost compact" id="btnCornerFillRj">从选中行填入右列</button>
+                <button type="button" class="btn ghost compact" id="btnCornerClearFocus">清空焦点</button>
+              </div>
+              <p class="hint">水平认顶：先破同行左，再破起点底。交叉锚定位为 R<sub>j</sub> 的下一档左列。</p>
+            </div>
+            <div class="corner-rules-block">
+              <h4>水平规则</h4>
+              <p class="hint" id="cornerHorizStatus">左：未触及 · 右：未标记高点</p>
+              <div class="path-result-actions">
+                <button type="button" class="btn ghost compact" id="btnCornerMarkTouch">标记触及左列</button>
+                <button type="button" class="btn ghost compact" id="btnCornerMarkBottomOk">标记见到右列·底成立</button>
+                <button type="button" class="btn ghost compact" id="btnCornerMarkHigh">登记为反弹高点</button>
+                <button type="button" class="btn ghost compact" id="btnCornerMarkTopPending">标记顶确认中</button>
+                <button type="button" class="btn ghost compact" id="btnCornerMarkTopOk">标记顶已成立</button>
+                <button type="button" class="btn ghost compact" id="btnCornerClearHoriz">清除本段水平标记</button>
+              </div>
+            </div>
+            <div class="corner-rules-block">
+              <h4>交叉规则</h4>
+              <p class="hint" id="cornerCrossStatus">状态：无 · 确认进度 0/3</p>
+              <div class="path-result-actions">
+                <button type="button" class="btn ghost compact" id="btnCornerCrossAlert">标记交叉预警</button>
+                <button type="button" class="btn ghost compact" id="btnCornerCrossPlus">计+1日（站上锚定位）</button>
+                <button type="button" class="btn ghost compact" id="btnCornerCrossMinus">计-1日</button>
+                <button type="button" class="btn ghost compact" id="btnCornerCrossConfirm">标记交叉确认</button>
+                <button type="button" class="btn ghost compact" id="btnCornerCrossDead">标记预警失效</button>
+                <button type="button" class="btn ghost compact" id="btnCornerClearCross">清除交叉状态</button>
+              </div>
+              <p class="hint">预警不切表。确认后才建议切换对偶表。</p>
+            </div>
+            <div class="corner-rules-block" id="cornerSwitchBlock">
+              <h4>多表切换</h4>
+              <p class="hint" id="cornerSwitchHint">切换建议：无</p>
+              <div class="path-result-actions">
+                <button type="button" class="btn primary compact hidden" id="btnCornerSwitchBook">切换到对偶表并设主跟</button>
+                <button type="button" class="btn ghost compact hidden" id="btnCornerSwitchLater">稍后</button>
+              </div>
+            </div>
+          </div>
         </div>
         <div class="path-result-actions">
           <button type="button" class="btn ghost compact" id="btnPathCopy">复制路径</button>
@@ -468,9 +541,10 @@
   <script src="./js/square.js?v=m17"></script>
   <script src="./js/path.js?v=m17"></script>
   <script src="./js/corner.js?v=m21"></script>
+  <script src="./js/corner-rules.js?v=m23"></script>
   <script src="./js/project.js?v=m17"></script>
   <script src="./js/pinwheel.js?v=m17"></script>
   <script src="./js/draw.js?v=m17"></script>
-  <script src="./js/app.js?v=m20"></script>
+  <script src="./js/app.js?v=m23"></script>
 </body>
 </html>

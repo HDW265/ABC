@@ -99,6 +99,42 @@
     pathTableWrap: $("pathTableWrap"),
     pathTableShell: $("pathTableShell"),
     resizePathTable: $("resizePathTable"),
+    cornerBookTabs: $("cornerBookTabs"),
+    cornerTabDown: $("cornerTabDown"),
+    cornerTabUp: $("cornerTabUp"),
+    btnCornerSetPrimary: $("btnCornerSetPrimary"),
+    cornerRuleSummary: $("cornerRuleSummary"),
+    cornerRulesPanel: $("cornerRulesPanel"),
+    btnCornerRulesToggle: $("btnCornerRulesToggle"),
+    cornerRulesToggleLabel: $("cornerRulesToggleLabel"),
+    cornerRulesBody: $("cornerRulesBody"),
+    cornerRulesMeta: $("cornerRulesMeta"),
+    cornerFocusLk: $("cornerFocusLk"),
+    cornerFocusRj: $("cornerFocusRj"),
+    cornerAnchorHint: $("cornerAnchorHint"),
+    btnCornerFillLk: $("btnCornerFillLk"),
+    btnCornerFillRj: $("btnCornerFillRj"),
+    btnCornerClearFocus: $("btnCornerClearFocus"),
+    cornerHorizStatus: $("cornerHorizStatus"),
+    btnCornerMarkTouch: $("btnCornerMarkTouch"),
+    btnCornerMarkBottomOk: $("btnCornerMarkBottomOk"),
+    btnCornerMarkHigh: $("btnCornerMarkHigh"),
+    btnCornerMarkTopPending: $("btnCornerMarkTopPending"),
+    btnCornerMarkTopOk: $("btnCornerMarkTopOk"),
+    btnCornerClearHoriz: $("btnCornerClearHoriz"),
+    cornerCrossStatus: $("cornerCrossStatus"),
+    btnCornerCrossAlert: $("btnCornerCrossAlert"),
+    btnCornerCrossPlus: $("btnCornerCrossPlus"),
+    btnCornerCrossMinus: $("btnCornerCrossMinus"),
+    btnCornerCrossConfirm: $("btnCornerCrossConfirm"),
+    btnCornerCrossDead: $("btnCornerCrossDead"),
+    btnCornerClearCross: $("btnCornerClearCross"),
+    cornerSwitchHint: $("cornerSwitchHint"),
+    btnCornerSwitchBook: $("btnCornerSwitchBook"),
+    btnCornerSwitchLater: $("btnCornerSwitchLater"),
+    cornerScaleS: $("cornerScaleS"),
+    cornerConfirmN: $("cornerConfirmN"),
+    cornerScaleHint: $("cornerScaleHint"),
     btnPathCopy: $("btnPathCopy"),
     btnPathExport: $("btnPathExport"),
     projectResult: $("projectResult"),
@@ -192,6 +228,11 @@
     draw: GannDraw.createState(),
     pinwheel: GannPinwheel.createState(),
     pathMethod: "constellate",
+    cornerBooks: window.GannCornerRules ? GannCornerRules.createBooks() : { down: null, up: null },
+    cornerActiveBook: "down",
+    cornerPrimary: "down",
+    cornerScaleS: 1,
+    cornerConfirmN: 3,
   };
 
   function loadPrefs() {
@@ -1390,6 +1431,34 @@
           }
         });
       }
+
+      if (resolved.kind === "four-corner" && window.GannCornerRules) {
+        const book = activeCornerBook();
+        const rules = book && book.rules;
+        if (rules) {
+          const addRing = (cell, kind) => {
+            if (!cell) return;
+            const p = cellCenter(cell.row, cell.col);
+            if (!p) return;
+            const ring = document.createElementNS(ns, "circle");
+            ring.setAttribute("cx", p.x);
+            ring.setAttribute("cy", p.y);
+            ring.setAttribute("r", Math.max(12, p.r * 1.55));
+            ring.setAttribute("class", `rule-focus-ring ${kind}`);
+            els.pathOverlay.appendChild(ring);
+          };
+          const chain = GannCornerRules.chainSteps(rules);
+          chain.forEach((step) => {
+            const rb = GannCornerRules.reboundByStep(resolved, step);
+            if (rb && rb.fromCell) addRing(rb.fromCell, "chain");
+          });
+          const lk = GannCornerRules.reboundByStep(resolved, rules.lkStep);
+          const rj = GannCornerRules.reboundByStep(resolved, rules.rjStep);
+          if (lk && lk.fromCell) addRing(lk.fromCell, "lk");
+          if (rj && rj.cell) addRing(rj.cell, "rj");
+          else if (rj && rj.fromCell) addRing(rj.fromCell, "rj");
+        }
+      }
     }
 
     drawProjectOverlay();
@@ -1570,6 +1639,14 @@
     }
     if (els.btnPathRun) {
       els.btnPathRun.textContent = isCorner ? "四角推图法" : "Constellate跑图法";
+    }
+    if (isCorner) syncCornerScaleFromUi();
+    if (!isCorner) {
+      if (els.cornerBookTabs) els.cornerBookTabs.classList.add("hidden");
+      if (els.cornerRuleSummary) els.cornerRuleSummary.classList.add("hidden");
+      if (els.cornerRulesPanel) els.cornerRulesPanel.classList.add("hidden");
+    } else if (state.pathResult && state.pathResult.kind === "four-corner") {
+      refreshCornerRulesUi();
     }
     updatePinwheelHints();
     updateSnapHint();
@@ -2279,6 +2356,190 @@
     });
   }
 
+  function cornerN() {
+    return window.GannCornerRules ? GannCornerRules.clampN(state.cornerConfirmN) : 3;
+  }
+
+  function activeCornerBook() {
+    if (!state.cornerBooks) return null;
+    return state.cornerBooks[state.cornerActiveBook] || null;
+  }
+
+  function syncCornerScaleFromUi() {
+    if (!window.GannCornerRules) return;
+    if (els.cornerScaleS) state.cornerScaleS = GannCornerRules.clampS(els.cornerScaleS.value);
+    if (els.cornerConfirmN) state.cornerConfirmN = GannCornerRules.clampN(els.cornerConfirmN.value);
+    if (els.cornerScaleHint) {
+      const s = state.cornerScaleS;
+      const sample = s === 1 ? "96.6→96.6" : `96.6→${GannSquare.formatNumber(96.6 * s)}`;
+      els.cornerScaleHint.textContent = `真价×S 进表（例 ${sample}）；容差 ±1 格；N=${cornerN()}（2～5）`;
+    }
+  }
+
+  function fillCornerFocusSelects(result, rules) {
+    if (!els.cornerFocusLk || !els.cornerFocusRj || !result || !result.rebounds) return;
+    const opts = result.rebounds
+      .map((rb) => {
+        const label = `#${rb.fromStep} · ${GannSquare.formatNumber(rb.fromPrice)}`;
+        return `<option value="${rb.fromStep}">${label}</option>`;
+      })
+      .join("");
+    els.cornerFocusLk.innerHTML = `<option value="">—</option>${opts}`;
+    els.cornerFocusRj.innerHTML = `<option value="">—</option>${opts}`;
+    els.cornerFocusLk.value = rules.lkStep != null ? String(rules.lkStep) : "";
+    els.cornerFocusRj.value = rules.rjStep != null ? String(rules.rjStep) : "";
+  }
+
+  function cornerSessionActive() {
+    if (currentPathMethod() !== "four-corner") return false;
+    if (!state.cornerBooks) return false;
+    const down = state.cornerBooks.down;
+    const up = state.cornerBooks.up;
+    return Boolean((down && down.result && down.result.ok) || (up && up.result && up.result.ok));
+  }
+
+  function refreshCornerRulesUi() {
+    const isCorner = cornerSessionActive() || (state.pathResult && state.pathResult.kind === "four-corner");
+    if (els.cornerBookTabs) els.cornerBookTabs.classList.toggle("hidden", !isCorner);
+    if (els.cornerRuleSummary) els.cornerRuleSummary.classList.toggle("hidden", !isCorner);
+    if (els.cornerRulesPanel) els.cornerRulesPanel.classList.toggle("hidden", !isCorner);
+    if (!isCorner || !window.GannCornerRules) return;
+
+    const book = activeCornerBook();
+    const rules = book ? book.rules : GannCornerRules.createRuleState();
+    const n = cornerN();
+    const primaryLabel = state.cornerPrimary === "up" ? "多头" : "空头";
+    const dirLabel = book && book.direction === "up" ? "多头" : "空头";
+
+    if (els.cornerTabDown) {
+      els.cornerTabDown.classList.toggle("is-active", state.cornerActiveBook === "down");
+      els.cornerTabDown.classList.toggle("is-primary", state.cornerPrimary === "down");
+    }
+    if (els.cornerTabUp) {
+      els.cornerTabUp.classList.toggle("is-active", state.cornerActiveBook === "up");
+      els.cornerTabUp.classList.toggle("is-primary", state.cornerPrimary === "up");
+    }
+
+    const summary = GannCornerRules.summaryText(book, state.cornerPrimary, n);
+    if (els.cornerRuleSummary) {
+      els.cornerRuleSummary.textContent = summary;
+      els.cornerRuleSummary.classList.toggle("is-alert", rules.cross === "alert");
+      els.cornerRuleSummary.classList.toggle("is-confirm", rules.cross === "confirm");
+    }
+    if (els.cornerRulesMeta) {
+      els.cornerRulesMeta.textContent = `主跟：${primaryLabel} · 当前页：${dirLabel} · S=${state.cornerScaleS} · N=${n}`;
+    }
+    if (els.cornerRulesBody) {
+      els.cornerRulesBody.classList.toggle("is-collapsed", !rules.panelOpen);
+    }
+    if (els.cornerRulesToggleLabel) {
+      const short =
+        rules.cross === "alert"
+          ? `交叉预警 · ${rules.confirmDays}/${n}`
+          : rules.cross === "confirm"
+            ? "交叉确认"
+            : rules.cross === "dead"
+              ? "预警已失效"
+              : "无交叉";
+      els.cornerRulesToggleLabel.textContent = rules.panelOpen
+        ? `▼ 读写规则（v2）· ${short}`
+        : `▶ 读写规则：${short}`;
+    }
+    if (els.btnCornerRulesToggle) {
+      els.btnCornerRulesToggle.setAttribute("aria-expanded", rules.panelOpen ? "true" : "false");
+    }
+
+    if (book && book.result) {
+      fillCornerFocusSelects(book.result, rules);
+    } else if (els.cornerFocusLk && els.cornerFocusRj) {
+      els.cornerFocusLk.innerHTML = `<option value="">—</option>`;
+      els.cornerFocusRj.innerHTML = `<option value="">—</option>`;
+    }
+
+    const anchor = GannCornerRules.anchorStep(rules);
+    const anchorRb = book && book.result ? GannCornerRules.reboundByStep(book.result, anchor) : null;
+    if (els.cornerAnchorHint) {
+      els.cornerAnchorHint.innerHTML = anchorRb
+        ? `锚定位 L<sub>j+1</sub>：#${anchor} · ${GannSquare.formatNumber(anchorRb.fromPrice)}`
+        : "锚定位 L<sub>j+1</sub>：—（请先登记 R<sub>j</sub>）";
+    }
+
+    const leftTxt = rules.bottomOk ? "底已成立" : rules.leftTouched ? "已触及" : "未触及";
+    let rightTxt = "未标记高点";
+    if (rules.topOk) rightTxt = "顶已成立";
+    else if (rules.topPending) rightTxt = "顶确认中";
+    else if (rules.topRegistered) rightTxt = "已登记为 R_j";
+    if (els.cornerHorizStatus) els.cornerHorizStatus.textContent = `左：${leftTxt} · 右：${rightTxt}`;
+
+    const crossMap = { none: "无", alert: "预警", confirm: "确认", dead: "已失效" };
+    if (els.cornerCrossStatus) {
+      els.cornerCrossStatus.textContent = `状态：${crossMap[rules.cross] || "无"} · 确认进度 ${rules.confirmDays}/${n}`;
+    }
+
+    const offer = rules.cross === "confirm" && rules.switchOffer;
+    if (els.cornerSwitchHint) {
+      if (offer) {
+        const to = state.cornerActiveBook === "down" ? "多头表" : "空头表";
+        els.cornerSwitchHint.textContent = `切换建议：交叉已确认，建议切换到${to}`;
+      } else {
+        els.cornerSwitchHint.textContent = "切换建议：无";
+      }
+    }
+    if (els.btnCornerSwitchBook) {
+      els.btnCornerSwitchBook.classList.toggle("hidden", !offer);
+      const to = state.cornerActiveBook === "down" ? "多头表" : "空头表";
+      els.btnCornerSwitchBook.textContent = `切换到${to}并设主跟`;
+    }
+    if (els.btnCornerSwitchLater) els.btnCornerSwitchLater.classList.toggle("hidden", !offer);
+  }
+
+  function mutateActiveRules(mutator, toastMsg) {
+    const book = activeCornerBook();
+    if (!book || !book.result || book.result.kind !== "four-corner") {
+      showToast("请先跑四角推图");
+      return false;
+    }
+    const ok = mutator(book.rules, book);
+    if (ok === false) return false;
+    if (state.pathResult && state.pathResult.kind === "four-corner") {
+      updatePathTable(state.pathResult);
+      drawPathOverlay(state.pathResult);
+    } else {
+      refreshCornerRulesUi();
+    }
+    if (toastMsg) showToast(toastMsg);
+    return true;
+  }
+
+  function showCornerBook(dir, opts) {
+    const key = dir === "up" ? "up" : "down";
+    state.cornerActiveBook = key;
+    const book = state.cornerBooks[key];
+    clearTimeout(state.pathDrawTimer);
+    state.pathActiveStep = null;
+    state.pathActiveKind = "45";
+    if (book && book.result && book.result.ok) {
+      state.pathResult = book.result;
+      updatePathTable(book.result);
+      if (!opts || opts.draw !== false) drawPathOverlay(book.result);
+    } else {
+      state.pathResult = null;
+      updatePathTable(null);
+      clearPathOverlay();
+      preparePathOverlaySize();
+      if (els.pathResult) {
+        els.pathResult.classList.remove("hidden");
+        setPathTableHead({ kind: "four-corner", direction: key, ok: true });
+        if (els.pathTableBody) els.pathTableBody.innerHTML = "";
+        if (els.pathResultSummary) {
+          els.pathResultSummary.textContent =
+            key === "up" ? "多头表尚无跑图结果，请切换方向后跑图" : "空头表尚无跑图结果，请跑图";
+        }
+      }
+      refreshCornerRulesUi();
+    }
+  }
+
   function setPathTableHead(result) {
     if (!els.pathTableHead) return;
     if (result && result.kind === "four-corner") {
@@ -2304,9 +2565,18 @@
 
   function updatePathTable(result) {
     if (!result || !result.ok) {
-      els.pathResult.classList.add("hidden");
-      els.pathMinibar.classList.add("hidden");
-      els.pathSummary.textContent = "尚未跑图";
+      const keepCornerShell = cornerSessionActive();
+      if (!keepCornerShell) {
+        els.pathResult.classList.add("hidden");
+        els.pathMinibar.classList.add("hidden");
+        els.pathSummary.textContent = "尚未跑图";
+        if (els.cornerBookTabs) els.cornerBookTabs.classList.add("hidden");
+        if (els.cornerRuleSummary) els.cornerRuleSummary.classList.add("hidden");
+        if (els.cornerRulesPanel) els.cornerRulesPanel.classList.add("hidden");
+      } else {
+        els.pathMinibar.classList.add("hidden");
+        els.pathSummary.textContent = "对偶表尚无跑图";
+      }
       return;
     }
 
@@ -2322,15 +2592,26 @@
 
     els.pathTableBody.innerHTML = "";
     if (result.kind === "four-corner") {
+      const book = activeCornerBook();
+      const rules = book && book.rules ? book.rules : GannCornerRules.createRuleState();
+      const chain = new Set(GannCornerRules.chainSteps(rules));
       result.rebounds.forEach((rb) => {
         const i = rb.fromStep;
         const tr = document.createElement("tr");
         if (state.pathActiveStep === i) tr.classList.add("active");
+        if (chain.has(i) && Number.isFinite(rules.rjStep) && Number.isFinite(rules.lkStep)) {
+          tr.classList.add("chain-hit");
+        }
+        if (rules.lkStep === i) tr.classList.add("focus-lk");
+        if (rules.rjStep === i) tr.classList.add("focus-rj");
         const rbText = rb.price != null ? GannSquare.formatNumber(rb.price) : "—";
         const active45 = state.pathActiveStep === i && state.pathActiveKind !== "180";
         const active180 = state.pathActiveStep === i && state.pathActiveKind === "180";
+        const badges = GannCornerRules.rowBadges(rules, i)
+          .map((b) => `<span class="rule-badge ${b.cls}">${b.key}</span>`)
+          .join("");
         tr.innerHTML = `
-          <td class="mono">${i}</td>
+          <td class="mono">${i}<span class="rule-badges">${badges}</span></td>
           <td class="mono price-hit${active45 ? " is-active" : ""}" data-focus="${i}" title="定位 45° 落点">${GannSquare.formatNumber(rb.fromPrice)}</td>
           <td class="mono rebound-price price-hit${active180 ? " is-active" : ""}" data-rebound="${i}" title="定位 180° 反弹">${rbText}</td>
         `;
@@ -2355,7 +2636,11 @@
         }
         els.pathTableBody.appendChild(tr);
       });
+      refreshCornerRulesUi();
     } else {
+      if (els.cornerBookTabs) els.cornerBookTabs.classList.add("hidden");
+      if (els.cornerRuleSummary) els.cornerRuleSummary.classList.add("hidden");
+      if (els.cornerRulesPanel) els.cornerRulesPanel.classList.add("hidden");
       result.steps.forEach((s, i) => {
         const tr = document.createElement("tr");
         if (state.pathActiveStep === i) tr.classList.add("active");
@@ -2475,6 +2760,21 @@
       return;
     }
 
+    syncCornerScaleFromUi();
+    const bookKey = result.direction === "up" ? "up" : "down";
+    if (!window.GannCornerRules) {
+      showToast("四角规则模块未加载");
+      return;
+    }
+    if (!state.cornerBooks || !state.cornerBooks.down) {
+      state.cornerBooks = GannCornerRules.createBooks();
+    }
+    const book = state.cornerBooks[bookKey];
+    book.result = result;
+    book.direction = bookKey;
+    book.rules = GannCornerRules.createRuleState();
+    state.cornerActiveBook = bookKey;
+    state.cornerPrimary = bookKey;
     state.pathResult = result;
     updatePathTable(result);
     if (els.pathCollapsePanels && els.pathCollapsePanels.checked) {
@@ -2660,12 +2960,270 @@
     state.pathActiveStep = null;
     state.pathActiveKind = "45";
     state.projectActivePrice = null;
+    if (window.GannCornerRules) {
+      state.cornerBooks = GannCornerRules.createBooks();
+      state.cornerActiveBook = "down";
+      state.cornerPrimary = "down";
+    }
     clearLocateHighlight();
     clearPathOverlay();
     updatePathTable(null);
     updateProjectPanel(null);
     els.pathMinibar.classList.add("hidden");
     showToast("已清除路径与推演");
+  }
+
+  function bindCornerRulesUi() {
+    if (!window.GannCornerRules) return;
+
+    if (els.cornerTabDown) {
+      els.cornerTabDown.addEventListener("click", () => showCornerBook("down"));
+    }
+    if (els.cornerTabUp) {
+      els.cornerTabUp.addEventListener("click", () => showCornerBook("up"));
+    }
+    if (els.btnCornerSetPrimary) {
+      els.btnCornerSetPrimary.addEventListener("click", () => {
+        state.cornerPrimary = state.cornerActiveBook;
+        refreshCornerRulesUi();
+        showToast(state.cornerPrimary === "up" ? "已设多头为主跟" : "已设空头为主跟");
+      });
+    }
+    if (els.btnCornerRulesToggle) {
+      els.btnCornerRulesToggle.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          r.panelOpen = !r.panelOpen;
+        });
+      });
+    }
+    if (els.cornerFocusLk) {
+      els.cornerFocusLk.addEventListener("change", () => {
+        mutateActiveRules((r) => {
+          const v = Number(els.cornerFocusLk.value);
+          r.lkStep = Number.isFinite(v) ? v : null;
+        }, "已设定 L_k");
+      });
+    }
+    if (els.cornerFocusRj) {
+      els.cornerFocusRj.addEventListener("change", () => {
+        mutateActiveRules((r) => {
+          const v = Number(els.cornerFocusRj.value);
+          r.rjStep = Number.isFinite(v) ? v : null;
+        }, "已设定 R_j");
+      });
+    }
+    if (els.btnCornerFillLk) {
+      els.btnCornerFillLk.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          if (!Number.isFinite(state.pathActiveStep)) {
+            showToast("请先点选表格行");
+            return false;
+          }
+          r.lkStep = state.pathActiveStep;
+        }, "已从选中行填入左列");
+      });
+    }
+    if (els.btnCornerFillRj) {
+      els.btnCornerFillRj.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          if (!Number.isFinite(state.pathActiveStep)) {
+            showToast("请先点选表格行");
+            return false;
+          }
+          r.rjStep = state.pathActiveStep;
+        }, "已从选中行填入右列");
+      });
+    }
+    if (els.btnCornerClearFocus) {
+      els.btnCornerClearFocus.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          r.lkStep = null;
+          r.rjStep = null;
+        }, "已清空焦点");
+      });
+    }
+    if (els.btnCornerMarkTouch) {
+      els.btnCornerMarkTouch.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          if (!Number.isFinite(r.lkStep)) {
+            showToast("请先设定 L_k");
+            return false;
+          }
+          r.leftTouched = true;
+        }, "已标记触及左列");
+      });
+    }
+    if (els.btnCornerMarkBottomOk) {
+      els.btnCornerMarkBottomOk.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          if (!Number.isFinite(r.lkStep)) {
+            showToast("请先设定 L_k");
+            return false;
+          }
+          r.leftTouched = true;
+          r.bottomOk = true;
+        }, "底已成立");
+      });
+    }
+    if (els.btnCornerMarkHigh) {
+      els.btnCornerMarkHigh.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          if (!Number.isFinite(r.rjStep)) {
+            if (Number.isFinite(state.pathActiveStep)) r.rjStep = state.pathActiveStep;
+            else {
+              showToast("请先设定 R_j 或选中行");
+              return false;
+            }
+          }
+          r.topRegistered = true;
+        }, "已登记为反弹高点");
+      });
+    }
+    if (els.btnCornerMarkTopPending) {
+      els.btnCornerMarkTopPending.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          if (!r.topRegistered && !Number.isFinite(r.rjStep)) {
+            showToast("请先登记 R_j");
+            return false;
+          }
+          r.topRegistered = true;
+          r.topPending = true;
+          r.topOk = false;
+        }, "顶确认中");
+      });
+    }
+    if (els.btnCornerMarkTopOk) {
+      els.btnCornerMarkTopOk.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          if (!Number.isFinite(r.rjStep)) {
+            showToast("请先登记 R_j");
+            return false;
+          }
+          r.topRegistered = true;
+          r.topPending = false;
+          r.topOk = true;
+        }, "顶已成立");
+      });
+    }
+    if (els.btnCornerClearHoriz) {
+      els.btnCornerClearHoriz.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          r.leftTouched = false;
+          r.bottomOk = false;
+          r.topRegistered = false;
+          r.topPending = false;
+          r.topOk = false;
+        }, "已清除水平标记");
+      });
+    }
+    if (els.btnCornerCrossAlert) {
+      els.btnCornerCrossAlert.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          if (!Number.isFinite(r.rjStep) || !Number.isFinite(r.lkStep)) {
+            showToast("请先设定 L_k 与 R_j");
+            return false;
+          }
+          r.cross = "alert";
+          r.confirmDays = Math.max(1, r.confirmDays || 0);
+          r.switchOffer = false;
+        }, "交叉预警（未切表）");
+      });
+    }
+    if (els.btnCornerCrossPlus) {
+      els.btnCornerCrossPlus.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          if (r.cross !== "alert" && r.cross !== "confirm") {
+            showToast("请先标记交叉预警");
+            return false;
+          }
+          const n = cornerN();
+          r.cross = "alert";
+          r.confirmDays = Math.min(n, (r.confirmDays || 0) + 1);
+          if (r.confirmDays >= n) {
+            r.cross = "confirm";
+            r.switchOffer = true;
+          }
+        }, "确认日 +1");
+      });
+    }
+    if (els.btnCornerCrossMinus) {
+      els.btnCornerCrossMinus.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          if (r.cross !== "alert" && r.cross !== "confirm") {
+            showToast("当前无交叉进度");
+            return false;
+          }
+          r.confirmDays = Math.max(0, (r.confirmDays || 0) - 1);
+          if (r.cross === "confirm" && r.confirmDays < cornerN()) {
+            r.cross = "alert";
+            r.switchOffer = false;
+          }
+        }, "确认日 -1");
+      });
+    }
+    if (els.btnCornerCrossConfirm) {
+      els.btnCornerCrossConfirm.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          if (!Number.isFinite(r.rjStep)) {
+            showToast("请先设定 R_j");
+            return false;
+          }
+          r.cross = "confirm";
+          r.confirmDays = cornerN();
+          r.switchOffer = true;
+        }, "交叉确认 · 可切换对偶表");
+      });
+    }
+    if (els.btnCornerCrossDead) {
+      els.btnCornerCrossDead.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          r.cross = "dead";
+          r.switchOffer = false;
+        }, "预警已失效");
+      });
+    }
+    if (els.btnCornerClearCross) {
+      els.btnCornerClearCross.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          r.cross = "none";
+          r.confirmDays = 0;
+          r.switchOffer = false;
+        }, "已清除交叉状态");
+      });
+    }
+    if (els.btnCornerSwitchBook) {
+      els.btnCornerSwitchBook.addEventListener("click", () => {
+        const next = state.cornerActiveBook === "down" ? "up" : "down";
+        mutateActiveRules((r) => {
+          r.switchOffer = false;
+        });
+        state.cornerPrimary = next;
+        showCornerBook(next);
+        showToast(next === "up" ? "已切换到多头表并设主跟" : "已切换到空头表并设主跟");
+      });
+    }
+    if (els.btnCornerSwitchLater) {
+      els.btnCornerSwitchLater.addEventListener("click", () => {
+        mutateActiveRules((r) => {
+          r.switchOffer = false;
+        }, "已稍后处理切换");
+      });
+    }
+    const onScaleChange = () => {
+      syncCornerScaleFromUi();
+      if (state.pathResult && state.pathResult.kind === "four-corner") refreshCornerRulesUi();
+    };
+    if (els.cornerScaleS) {
+      els.cornerScaleS.addEventListener("change", onScaleChange);
+      els.cornerScaleS.addEventListener("input", onScaleChange);
+    }
+    if (els.cornerConfirmN) {
+      els.cornerConfirmN.addEventListener("change", () => {
+        syncCornerScaleFromUi();
+        if (els.cornerConfirmN) els.cornerConfirmN.value = String(cornerN());
+        if (state.pathResult && state.pathResult.kind === "four-corner") refreshCornerRulesUi();
+      });
+    }
   }
 
   async function copyPath() {
@@ -2858,6 +3416,7 @@
     els.btnPathClear.addEventListener("click", clearPath);
     els.btnPathCopy.addEventListener("click", copyPath);
     els.btnPathExport.addEventListener("click", exportPathCsv);
+    bindCornerRulesUi();
 
     document.querySelectorAll('input[name="pathMethod"]').forEach((el) => {
       el.addEventListener("change", () => {
