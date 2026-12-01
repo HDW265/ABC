@@ -22,6 +22,7 @@
     layout: $("layout"),
     panelLeft: $("panelLeft"),
     panelRight: $("panelRight"),
+    panelRightBody: $("panelRightBody"),
     toggleLeft: $("toggleLeft"),
     toggleRight: $("toggleRight"),
     reopenLeft: $("reopenLeft"),
@@ -199,8 +200,8 @@
     rightMax: 560,
   };
   const PATH_TABLE_HEIGHT = {
-    default: 220,
-    min: 120,
+    default: 104,
+    min: 80,
     max: 420,
   };
 
@@ -1640,7 +1641,14 @@
     if (els.btnPathRun) {
       els.btnPathRun.textContent = isCorner ? "四角推图法" : "Constellate跑图法";
     }
-    if (isCorner) syncCornerScaleFromUi();
+    if (isCorner) {
+      syncCornerScaleFromUi();
+      if (state.pathTableHeight > 140) {
+        state.pathTableHeight = PATH_TABLE_HEIGHT.default;
+        applyPathTableHeight();
+        savePrefs();
+      }
+    }
     if (!isCorner) {
       if (els.cornerBookTabs) els.cornerBookTabs.classList.add("hidden");
       if (els.cornerRuleSummary) els.cornerRuleSummary.classList.add("hidden");
@@ -2537,6 +2545,7 @@
         }
       }
       refreshCornerRulesUi();
+      syncReadoutPathLayout();
     }
   }
 
@@ -2563,6 +2572,13 @@
     }
   }
 
+  function syncReadoutPathLayout() {
+    if (!els.panelRightBody) return;
+    const open =
+      (els.pathResult && !els.pathResult.classList.contains("hidden")) || cornerSessionActive();
+    els.panelRightBody.classList.toggle("has-path-result", open);
+  }
+
   function updatePathTable(result) {
     if (!result || !result.ok) {
       const keepCornerShell = cornerSessionActive();
@@ -2576,11 +2592,14 @@
       } else {
         els.pathMinibar.classList.add("hidden");
         els.pathSummary.textContent = "对偶表尚无跑图";
+        if (els.pathResult) els.pathResult.classList.remove("hidden");
       }
+      syncReadoutPathLayout();
       return;
     }
 
     els.pathResult.classList.remove("hidden");
+    syncReadoutPathLayout();
     setPathTableHead(result);
     const prices = result.steps.map((s) => GannSquare.formatNumber(s.price)).join(" → ");
     const snapNote = result.snapped
