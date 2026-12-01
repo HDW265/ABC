@@ -200,8 +200,8 @@
     rightMax: 560,
   };
   const PATH_TABLE_HEIGHT = {
-    default: 104,
-    min: 80,
+    default: 96,
+    min: 72,
     max: 420,
   };
 
@@ -3012,6 +3012,11 @@
       els.btnCornerRulesToggle.addEventListener("click", () => {
         mutateActiveRules((r) => {
           r.panelOpen = !r.panelOpen;
+          if (r.panelOpen && els.cornerRulesBody) {
+            requestAnimationFrame(() => {
+              els.cornerRulesBody.scrollTop = 0;
+            });
+          }
         });
       });
     }
