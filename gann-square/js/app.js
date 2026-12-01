@@ -200,9 +200,9 @@
     rightMax: 560,
   };
   const PATH_TABLE_HEIGHT = {
-    default: 96,
-    min: 72,
-    max: 420,
+    default: 200,
+    min: 120,
+    max: 480,
   };
 
   const state = {
@@ -1643,7 +1643,8 @@
     }
     if (isCorner) {
       syncCornerScaleFromUi();
-      if (state.pathTableHeight > 140) {
+      /* Prefer a readable table card; lift very short prefs from prior layout experiments */
+      if (state.pathTableHeight < 160) {
         state.pathTableHeight = PATH_TABLE_HEIGHT.default;
         applyPathTableHeight();
         savePrefs();
